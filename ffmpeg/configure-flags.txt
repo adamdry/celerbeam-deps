@@ -53,3 +53,6 @@
 --enable-decoder=mpeg4
 --enable-parser=mpeg4video
 --enable-muxer=mp4,mov,matroska
+# The mov muxer compiles libavformat/cbs.c, whose type table is an empty array, which MSVC
+# rejects (C7757), unless CBS for AV1 or APV is in. This small bitstream filter selects cbs_av1.
+--enable-bsf=av1_frame_split

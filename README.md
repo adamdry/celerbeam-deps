@@ -29,7 +29,7 @@ Built with MSVC (`--toolchain=msvc`, from MSYS2's shell) as shared DLLs against 
   - muxers: `mp4`, `mov` and `matroska`;
   - the `file` protocol, and no network.
 
-The MPEG-4 Part 2 codec and the muxers are there because Celerbeam's tests write footage and read it back. Everything else is disabled with `--disable-everything` and `--disable-autodetect`. GPL, version 3 and nonfree code is never enabled.
+The MPEG-4 Part 2 codec and the muxers are there because Celerbeam's tests write footage and read it back. The `av1_frame_split` bitstream filter is there only so that MSVC compiles the `mov` muxer: without some AV1 or APV component, FFmpeg 8.0's `libavformat/cbs.c` has an empty array. Everything else is disabled with `--disable-everything` and `--disable-autodetect`. GPL, version 3 and nonfree code is never enabled.
 
 ### Configure flags
 
@@ -47,6 +47,7 @@ The flags are in [`ffmpeg/configure-flags.txt`](ffmpeg/configure-flags.txt), and
 --enable-encoder=h264_nvenc,h264_amf,h264_qsv,h264_mf
 --enable-protocol=file --enable-demuxer=mov,matroska
 --enable-encoder=mpeg4 --enable-decoder=mpeg4 --enable-parser=mpeg4video --enable-muxer=mp4,mov,matroska
+--enable-bsf=av1_frame_split
 ```
 
 ### Built in
