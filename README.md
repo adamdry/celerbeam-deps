@@ -4,7 +4,8 @@ Prebuilt Windows x64 dependencies for [Celerbeam](https://github.com/adamdry/cel
 
 | Release tag | Contents | Licence |
 | --- | --- | --- |
-| `ffmpeg-8.0.3-lgpl2.1-r1` | FFmpeg 8.0.3: avcodec, avformat, avutil and swscale DLLs, import libraries and headers | LGPL-2.1-or-later |
+| `ffmpeg-8.1.3-lgpl2.1-r1` | FFmpeg 8.1.3: avcodec, avformat, avutil and swscale DLLs, import libraries and headers. 8.1 puts `h264_mf` in low-latency mode on `AV_CODEC_FLAG_LOW_DELAY`, so it holds no frames back | LGPL-2.1-or-later |
+| `ffmpeg-8.0.3-lgpl2.1-r1` | FFmpeg 8.0.3, the same build | LGPL-2.1-or-later |
 | `openssl-3.6.5-r1` | OpenSSL 3.6.5: libcrypto and libssl DLLs, import libraries, headers and `openssl.exe` | Apache-2.0 |
 
 Tags are `ffmpeg-<version>-lgpl2.1-r<n>` and `openssl-<version>-r<n>`. The revision counts rebuilds of the same upstream version. A release is never replaced: a rebuild gets a new revision.
@@ -29,7 +30,7 @@ Built with MSVC (`--toolchain=msvc`, from MSYS2's shell) as shared DLLs against 
   - muxers: `mp4`, `mov` and `matroska`;
   - the `file` protocol, and no network.
 
-The MPEG-4 Part 2 codec and the muxers are there because Celerbeam's tests write footage and read it back. The `av1_frame_split` bitstream filter is there only so that MSVC compiles the `mov` muxer: without some AV1 or APV component, FFmpeg 8.0's `libavformat/cbs.c` has an empty array. Everything else is disabled with `--disable-everything` and `--disable-autodetect`. GPL, version 3 and nonfree code is never enabled.
+The MPEG-4 Part 2 codec and the muxers are there because Celerbeam's tests write footage and read it back. The `av1_frame_split` bitstream filter is there only so that MSVC compiles the `mov` muxer: without some AV1 or APV component, FFmpeg 8.0's and 8.1's `libavformat/cbs.c` has an empty array. Everything else is disabled with `--disable-everything` and `--disable-autodetect`. GPL, version 3 and nonfree code is never enabled.
 
 ### Configure flags
 
@@ -56,13 +57,13 @@ Every download is pinned by SHA-256 in [`ffmpeg/pins.env`](ffmpeg/pins.env).
 
 | Input | Version | Licence | How it's used |
 | --- | --- | --- | --- |
-| [FFmpeg](https://ffmpeg.org/) | 8.0.3 | LGPL-2.1-or-later | the libraries |
+| [FFmpeg](https://ffmpeg.org/) | 8.1.3 | LGPL-2.1-or-later | the libraries |
 | [nv-codec-headers](https://github.com/FFmpeg/nv-codec-headers) | 12.1.14.1 | MIT | headers only. NVENC is loaded from the driver at run time |
 | [AMF headers](https://github.com/GPUOpen-LibrariesAndSDKs/AMF) | 1.4.36 | MIT | headers only. AMF is loaded from the driver at run time |
 | [libvpl](https://github.com/intel/libvpl) | 2.16.0 | MIT | the dispatcher, linked statically into avcodec |
 | [NASM](https://www.nasm.us/) | 2.16.03 | BSD-2-Clause | build tool only |
 
-The header versions are the oldest that FFmpeg 8.0 accepts, so the oldest drivers still work.
+The header versions are the oldest that FFmpeg 8.0 and 8.1 accept, so the oldest drivers still work.
 
 ### The zip
 
@@ -82,7 +83,7 @@ Each FFmpeg release also has:
 
 - `…-win64-pdb.zip`: the DLLs' debug symbols.
 - The exact source of everything built in:
-  - `ffmpeg-8.0.3.tar.xz`, FFmpeg's own release tarball, unpatched;
+  - `ffmpeg-<version>.tar.xz`, FFmpeg's own release tarball, unpatched;
   - `nv-codec-headers-*.tar.gz`;
   - `AMF-headers-*.tar.gz`;
   - `libvpl-*.tar.gz`.
