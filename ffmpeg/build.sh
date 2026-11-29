@@ -97,7 +97,8 @@ cl -nologo -MD -W3 -I"$(win "$stage/include")" "$(win "$here/verify.c")" -Fe:ver
   -link -libpath:"$(win "$stage/lib")" avcodec.lib avformat.lib avutil.lib swscale.lib
 PATH="$stage/bin:$PATH" ./verify.exe | tee "$build/verify.txt"
 
-compiler=$(cl 2>&1 | head -n 1 | tr -d '\r')
+# cl prints its banner, with the version, to stderr.
+compiler=$(cl 2>&1 | tr -d '\r' | grep -m 1 Version || true)
 {
   echo "$name-win64: FFmpeg $FFMPEG_VERSION, LGPL version 2.1 or later, MSVC x64 shared."
   echo "Built by https://github.com/${GITHUB_REPOSITORY:-adamdry/celerbeam-deps} at ${GITHUB_SHA:-$(git -C "$here" rev-parse HEAD 2>/dev/null || echo unknown)}"

@@ -92,7 +92,8 @@ $reported = (& (Join-Path $stage 'bin/openssl.exe') version -a) -join "`n"
 Write-Host $reported
 if ($reported -notmatch "^OpenSSL $([regex]::Escape($version)) ") { throw "openssl.exe isn't $version" }
 
-$compiler = (& cl 2>&1 | Select-Object -First 1).ToString().Trim()
+# cl prints its banner, with the version, to stderr.
+$compiler = (& cl 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'Version' } | Select-Object -First 1).Trim()
 @(
   "$name-win64: OpenSSL $version, Apache-2.0, MSVC x64 shared (VC-WIN64A)."
   "Built by https://github.com/$($env:GITHUB_REPOSITORY) at $($env:GITHUB_SHA)"

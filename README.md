@@ -23,7 +23,7 @@ Built with MSVC (`--toolchain=msvc`, from MSYS2's shell) as shared DLLs against 
   - `h264_qsv`, Intel, through the oneVPL dispatcher.
   - `h264_mf`, Media Foundation.
   - `mpeg4`.
-- **Hardware device types:** `d3d11va`, `dxva2` and `qsv`.
+- **Hardware device types:** `d3d11va`, `dxva2`, `qsv`, plus `cuda` and `amf`, which come with NVENC and AMF.
 - **Containers:**
   - demuxers: `mov` (MP4 and MOV) and `matroska`;
   - muxers: `mp4`, `mov` and `matroska`;
@@ -107,7 +107,7 @@ OpenSSL 3.6.5, unpatched, built with `perl Configure VC-WIN64A shared no-tests n
 `openssl-<version>-r<n>-win64.zip` holds `openssl-<version>-r<n>-win64/`:
 
 ```
-bin/       libcrypto-3-x64.dll libssl-3-x64.dll openssl.exe, and their .pdb files
+bin/       libcrypto-3-x64.dll libssl-3-x64.dll openssl.exe c_rehash.pl, and their .pdb files
 lib/       libcrypto.lib libssl.lib, ossl-modules/ and engines-3/
 include/   openssl/
 LICENSE.txt BUILDINFO.txt
