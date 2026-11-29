@@ -1,0 +1,55 @@
+# FFmpeg's configure flags, one per line; build.sh adds --prefix and the include path for the
+# headers. Comments and blank lines are ignored. Never add --enable-gpl, --enable-version3 or
+# --enable-nonfree: the build checks the result is "LGPL version 2.1 or later" and fails if not.
+
+# MSVC, x64, shared DLLs with import libraries, linked against the DLL C runtime (/MD) like
+# the app.
+--toolchain=msvc
+--arch=x86_64
+--target-os=win64
+--enable-shared
+--disable-static
+--extra-cflags=-MD
+--extra-cxxflags=-MD
+--pkg-config=pkgconf
+--pkg-config-flags=--static
+
+# Nothing found by accident on the build machine: every external is named below.
+--disable-autodetect
+--enable-w32threads
+
+# Only the libraries the app links: avcodec, avformat, avutil, swscale.
+--disable-programs
+--disable-doc
+--disable-network
+--disable-avdevice
+--disable-avfilter
+--disable-swresample
+
+# Then only the components the app uses.
+--disable-everything
+
+# Decode: H.264 (the stream, and file: footage), with D3D11VA and DXVA2.
+--enable-decoder=h264
+--enable-parser=h264
+--enable-d3d11va
+--enable-dxva2
+--enable-hwaccel=h264_d3d11va,h264_d3d11va2,h264_dxva2
+
+# Encode: the Windows hardware encoders (NVIDIA, AMD, Intel) and Media Foundation.
+--enable-ffnvcodec
+--enable-nvenc
+--enable-amf
+--enable-libvpl
+--enable-mediafoundation
+--enable-encoder=h264_nvenc,h264_amf,h264_qsv,h264_mf
+
+# file: capture: MP4/MOV and Matroska from local files.
+--enable-protocol=file
+--enable-demuxer=mov,matroska
+
+# The desktop tests write MPEG-4 Part 2 footage to .mp4 and .mkv and read it back.
+--enable-encoder=mpeg4
+--enable-decoder=mpeg4
+--enable-parser=mpeg4video
+--enable-muxer=mp4,mov,matroska

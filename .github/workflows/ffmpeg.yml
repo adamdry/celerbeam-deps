@@ -1,0 +1,94 @@
+# Builds FFmpeg (LGPL 2.1, trimmed) for Windows x64 with MSVC. A tag ffmpeg-<version>-lgpl2.1-r<n>
+# also publishes a release; the tag must match ffmpeg/pins.env. Pull requests and manual runs
+# only build, and keep the assets as a workflow artifact.
+name: ffmpeg
+
+on:
+  push:
+    tags: ['ffmpeg-*']
+  pull_request:
+    paths: [ffmpeg/**, .github/workflows/ffmpeg.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    outputs:
+      name: ${{ steps.pins.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release name, checked against the tag
+        id: pins
+        shell: bash
+        run: |
+          . ffmpeg/pins.env
+          name="ffmpeg-${FFMPEG_VERSION}-lgpl2.1-r${FFMPEG_REVISION}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$name" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME doesn't match ffmpeg/pins.env ($name)"
+            exit 1
+          fi
+          echo "building $name"
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: MSYS
+          update: false
+          # cl, link, cmake and ninja come from the MSVC environment above.
+          path-type: inherit
+          install: make diffutils pkgconf zip unzip
+      - name: Build
+        shell: msys2 {0}
+        run: |
+          # MSYS's link.exe would shadow MSVC's.
+          rm -f /usr/bin/link.exe
+          ./ffmpeg/build.sh work
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.pins.outputs.name }}
+          path: work/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/ffmpeg-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          {
+            echo "FFmpeg for Windows x64 (MSVC, shared), **LGPL version 2.1 or later**, trimmed to what [Celerbeam](https://github.com/adamdry/celerbeam) uses. Built by this repository's \`ffmpeg\` workflow at ${GITHUB_SHA}."
+            echo
+            echo "The source it was built from is attached: \`ffmpeg-*.tar.xz\` (unpatched), the NVENC and AMF headers, and the libvpl dispatcher linked into avcodec. \`$NAME-config.log\` is the configure log."
+            echo
+            echo '```'
+            cat "$NAME-buildinfo.txt" | sed -n '1,/^codecs:/p' | sed '$d'
+            echo '```'
+          } > ../notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$NAME" --notes-file ../notes.md -- *
