@@ -1,0 +1,121 @@
+# Builds FFmpeg (LGPL 2.1, trimmed) for Linux x86-64 with GCC, in the Ubuntu 22.04 container
+# ffmpeg/linux/pins.env pins. A tag ffmpeg-<version>-lgpl2.1-linux-r<n> also publishes a release;
+# the tag must match the pins. Pull requests and manual runs only build, and keep the assets as a
+# workflow artifact.
+name: ffmpeg-linux
+
+on:
+  push:
+    tags: ['ffmpeg-*-linux-r*']
+  pull_request:
+    paths: [ffmpeg/pins.env, ffmpeg/verify.c, ffmpeg/linux/**, .github/workflows/ffmpeg-linux.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      name: ${{ steps.pins.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release name, checked against the tag
+        id: pins
+        run: |
+          . ffmpeg/pins.env
+          . ffmpeg/linux/pins.env
+          name="ffmpeg-${FFMPEG_VERSION}-lgpl2.1-linux-r${FFMPEG_LINUX_REVISION}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "image=$LINUX_IMAGE" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$name" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME doesn't match ffmpeg/pins.env and ffmpeg/linux/pins.env ($name)"
+            exit 1
+          fi
+          echo "building $name in $LINUX_IMAGE"
+      # The container is the pinned image, so the build's glibc is 22.04's whatever the runner.
+      - name: Build
+        env:
+          IMAGE: ${{ steps.pins.outputs.image }}
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src
+          -e GITHUB_REPOSITORY -e GITHUB_SHA
+          "$IMAGE" ./ffmpeg/linux/build.sh work
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.pins.outputs.name }}
+          path: work/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  # The tarball, unpacked and loaded on the oldest and newest Ubuntu the app supports, with
+  # nothing but the runtime libraries it says it needs.
+  load:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        image: ['ubuntu:22.04', 'ubuntu:24.04']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Load on ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e NAME "$IMAGE" bash -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -q
+            apt-get install -y -q --no-install-recommends xz-utils gcc libc6-dev libva2 libva-drm2 libdrm2 libstdc++6
+            mkdir /tmp/ff && tar -xJf "dist/$NAME-x86_64.tar.xz" -C /tmp/ff
+            root="/tmp/ff/$NAME-x86_64"
+            gcc -O2 -I"$root/include" ffmpeg/verify.c -o /tmp/verify -L"$root/lib" \
+              -Wl,-rpath,"$root/lib" -lavcodec -lavformat -lavutil -lswscale
+            /tmp/verify | grep -E "^(lib|verify)"
+          '
+
+  release:
+    needs: [build, load]
+    if: startsWith(github.ref, 'refs/tags/ffmpeg-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          {
+            echo "FFmpeg for Linux x86-64 (GCC, shared, built on Ubuntu 22.04), **LGPL version 2.1 or later**, trimmed to what [Celerbeam](https://github.com/adamdry/celerbeam) uses. Built by this repository's \`ffmpeg-linux\` workflow at ${GITHUB_SHA}."
+            echo
+            echo "The source it was built from is attached: \`ffmpeg-*.tar.xz\` (unpatched), the NVENC and AMF headers, and the libvpl dispatcher linked into avcodec and avutil. \`$NAME-config.log\` is the configure log."
+            echo
+            echo '```'
+            cat "$NAME-buildinfo.txt" | sed -n '1,/^codecs:/p' | sed '$d'
+            echo '```'
+          } > ../notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$NAME" --notes-file ../notes.md -- *

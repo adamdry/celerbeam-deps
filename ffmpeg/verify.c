@@ -1,5 +1,5 @@
-// Checks a packaged FFmpeg build: built and run against the zip's own headers, import libraries
-// and DLLs. Fails (exit 1) unless every library says "LGPL version 2.1 or later", the
+// Checks a packaged FFmpeg build: built and run against the package's own headers and libraries
+// (the zip's import libraries and DLLs on Windows, the tarball's shared libraries on Linux). Fails (exit 1) unless every library says "LGPL version 2.1 or later", the
 // configuration has no GPL, version3 or nonfree flag, and every component the app needs is in.
 // Prints what is built, for the log.
 #include <libavcodec/avcodec.h>
@@ -47,7 +47,11 @@ int main(void) {
     if (strstr(avcodec_configuration(), kForbidden[i]) != NULL) fail("configured with", kForbidden[i]);
   }
 
+#ifdef _WIN32
   static const char* const kEncoders[] = {"h264_nvenc", "h264_amf", "h264_qsv", "h264_mf", "mpeg4"};
+#else
+  static const char* const kEncoders[] = {"h264_nvenc", "h264_amf", "h264_qsv", "h264_vaapi", "mpeg4"};
+#endif
   for (size_t i = 0; i < sizeof kEncoders / sizeof kEncoders[0]; ++i) {
     if (avcodec_find_encoder_by_name(kEncoders[i]) == NULL) fail("no encoder", kEncoders[i]);
   }
@@ -56,9 +60,15 @@ int main(void) {
     if (avcodec_find_decoder_by_name(kDecoders[i]) == NULL) fail("no decoder", kDecoders[i]);
   }
   const AVCodec* h264 = avcodec_find_decoder(AV_CODEC_ID_H264);
+#ifdef _WIN32
   if (h264 == NULL || !decoder_has_device(h264, AV_HWDEVICE_TYPE_D3D11VA)) fail("no hwaccel", "h264 d3d11va");
   if (h264 == NULL || !decoder_has_device(h264, AV_HWDEVICE_TYPE_DXVA2)) fail("no hwaccel", "h264 dxva2");
   static const char* const kDevices[] = {"d3d11va", "dxva2", "qsv"};
+#else
+  if (h264 == NULL || !decoder_has_device(h264, AV_HWDEVICE_TYPE_VAAPI)) fail("no hwaccel", "h264 vaapi");
+  // drm: the app maps VAAPI frames to DRM PRIME.
+  static const char* const kDevices[] = {"vaapi", "drm", "qsv"};
+#endif
   for (size_t i = 0; i < sizeof kDevices / sizeof kDevices[0]; ++i) {
     if (av_hwdevice_find_type_by_name(kDevices[i]) == AV_HWDEVICE_TYPE_NONE) fail("no hwdevice", kDevices[i]);
   }

@@ -1,0 +1,58 @@
+# FFmpeg's configure flags for Linux x86-64, one per line; build.sh adds --prefix and the paths
+# to the headers and the libvpl dispatcher. Comments and blank lines are ignored. Never add
+# --enable-gpl, --enable-version3 or --enable-nonfree: the build checks the result is "LGPL
+# version 2.1 or later" and fails if not.
+#
+# The same build as Windows (ffmpeg/configure-flags.txt), section for section: the same libraries
+# and components, with Linux's VAAPI in place of D3D11VA, DXVA2 and Media Foundation.
+
+# GCC, x86-64, shared libraries (libavcodec.so.62 and so on). Built without stripping: build.sh
+# splits the debug info into its own asset.
+--arch=x86_64
+--target-os=linux
+--enable-shared
+--disable-static
+--enable-pic
+--disable-stripping
+--pkg-config-flags=--static
+
+# Nothing found by accident on the build machine: every external is named below.
+--disable-autodetect
+--enable-pthreads
+
+# Only the libraries the app links: avcodec, avformat, avutil, swscale.
+--disable-programs
+--disable-doc
+--disable-network
+--disable-avdevice
+--disable-avfilter
+--disable-swresample
+
+# Then only the components the app uses.
+--disable-everything
+
+# Decode: H.264 (the stream, and file: footage), with VAAPI. The app maps VAAPI frames to
+# DRM PRIME (Celerbeam's desktop/src/decode/hw/vaapi), which needs libdrm.
+--enable-decoder=h264
+--enable-parser=h264
+--enable-vaapi
+--enable-libdrm
+--enable-hwaccel=h264_vaapi
+
+# Encode: the hardware encoders (NVIDIA, AMD, Intel through oneVPL) and VAAPI. NVENC and AMF are
+# loaded from the driver at run time; QSV runs over VAAPI.
+--enable-ffnvcodec
+--enable-nvenc
+--enable-amf
+--enable-libvpl
+--enable-encoder=h264_nvenc,h264_amf,h264_qsv,h264_vaapi
+
+# file: capture: MP4/MOV and Matroska from local files.
+--enable-protocol=file
+--enable-demuxer=mov,matroska
+
+# The desktop tests write MPEG-4 Part 2 footage to .mp4 and .mkv and read it back.
+--enable-encoder=mpeg4
+--enable-decoder=mpeg4
+--enable-parser=mpeg4video
+--enable-muxer=mp4,mov,matroska
