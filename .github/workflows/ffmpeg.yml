@@ -5,9 +5,10 @@ name: ffmpeg
 
 on:
   push:
-    tags: ['ffmpeg-*']
+    # Linux tags (ffmpeg-*-linux-r*) are ffmpeg-linux.yml's.
+    tags: ['ffmpeg-*', '!ffmpeg-*-linux-r*']
   pull_request:
-    paths: [ffmpeg/**, .github/workflows/ffmpeg.yml]
+    paths: [ffmpeg/**, '!ffmpeg/linux/**', .github/workflows/ffmpeg.yml]
   workflow_dispatch:
 
 permissions:
