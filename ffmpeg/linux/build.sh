@@ -119,7 +119,7 @@ needed=$(for lib in "$stage"/lib/lib*.so.*.*.*; do
   objdump -p "$lib" | awk '/NEEDED/ { print $2 }'
 done | sort -u | grep -v -E '^lib(avcodec|avformat|avutil|swscale)\.so' | tr '\n' ' ')
 newest_glibc=$(objdump -T "$stage"/lib/lib*.so.*.*.* | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -n 1)
-glibc=$(ldd --version | head -n 1 | grep -o '[0-9.]*$')
+glibc=$(ldd --version | sed -n 1p | grep -o '[0-9.]*$')
 if [ "$(printf '%s\n%s\n' "${newest_glibc#GLIBC_}" "$glibc" | sort -V | tail -n 1)" != "$glibc" ]; then
   echo "the libraries need $newest_glibc, newer than the base image's glibc $glibc" >&2
   exit 1
@@ -129,7 +129,7 @@ fi
   echo "$pkg: FFmpeg $FFMPEG_VERSION, LGPL version 2.1 or later, Linux x86-64 shared."
   echo "Built by https://github.com/${GITHUB_REPOSITORY:-adamdry/celerbeam-deps} at ${GITHUB_SHA:-$(git -C "$here" rev-parse HEAD 2>/dev/null || echo unknown)}"
   echo "Container: $LINUX_IMAGE ($PRETTY_NAME, glibc $glibc)"
-  echo "Compiler: $(gcc --version | head -n 1)"
+  echo "Compiler: $(gcc --version | sed -n 1p)"
   echo "Needs: $needed"
   echo "Newest glibc symbol: $newest_glibc"
   echo
