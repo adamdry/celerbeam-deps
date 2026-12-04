@@ -64,6 +64,8 @@ cmake -S "$src/libvpl-$LIBVPL_VERSION" -B "$build/libvpl" -G Ninja \
   -DCMAKE_INSTALL_PREFIX="$deps"
 cmake --build "$build/libvpl"
 cmake --install "$build/libvpl"
+# The dispatcher is C++ and loads the runtime with dlopen: whoever links it statically needs both.
+sed -i -e 's|^Libs:.*|Libs: -L${libdir} -lvpl -ldl -lstdc++|' "$deps/lib/pkgconfig/vpl.pc"
 cat "$deps/lib/pkgconfig/vpl.pc" "$deps/lib/pkgconfig/ffnvcodec.pc"
 
 # FFmpeg.
