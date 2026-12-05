@@ -55,7 +55,7 @@ int main(void) {
   for (size_t i = 0; i < sizeof kEncoders / sizeof kEncoders[0]; ++i) {
     if (avcodec_find_encoder_by_name(kEncoders[i]) == NULL) fail("no encoder", kEncoders[i]);
   }
-  static const char* const kDecoders[] = {"h264", "mpeg4"};
+  static const char* const kDecoders[] = {"h264", "mjpeg", "mpeg4"};
   for (size_t i = 0; i < sizeof kDecoders / sizeof kDecoders[0]; ++i) {
     if (avcodec_find_decoder_by_name(kDecoders[i]) == NULL) fail("no decoder", kDecoders[i]);
   }
