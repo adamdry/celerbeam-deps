@@ -36,6 +36,12 @@
 --enable-dxva2
 --enable-hwaccel=h264_d3d11va,h264_d3d11va2,h264_dxva2
 
+# Decode: MJPEG, what most USB cameras send at 1080p. The app's capture converter decodes it to
+# NV12 (Celerbeam's desktop/src/capture/common/converter.cpp); on Windows only when Media
+# Foundation's own MJPEG decoder isn't there.
+--enable-decoder=mjpeg
+--enable-parser=mjpeg
+
 # Encode: the Windows hardware encoders (NVIDIA, AMD, Intel) and Media Foundation.
 --enable-ffnvcodec
 --enable-nvenc

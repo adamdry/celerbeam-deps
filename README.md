@@ -4,6 +4,8 @@ Prebuilt dependencies for [Celerbeam](https://github.com/adamdry/celerbeam): FFm
 
 | Release tag | Contents | Licence |
 | --- | --- | --- |
+| `ffmpeg-8.1.3-lgpl2.1-linux-r2` | r1 with the MJPEG decoder, for USB cameras | LGPL-2.1-or-later |
+| `ffmpeg-8.1.3-lgpl2.1-r2` | r1 with the MJPEG decoder, for USB cameras | LGPL-2.1-or-later |
 | `ffmpeg-8.1.3-lgpl2.1-linux-r1` | FFmpeg 8.1.3 for Linux x86-64, built on Ubuntu 22.04: the same libraries and components, with VAAPI. See [Linux](#linux) | LGPL-2.1-or-later |
 | `ffmpeg-8.1.3-lgpl2.1-r1` | FFmpeg 8.1.3: avcodec, avformat, avutil and swscale DLLs, import libraries and headers. 8.1 puts `h264_mf` in low-latency mode on `AV_CODEC_FLAG_LOW_DELAY`, so it holds no frames back | LGPL-2.1-or-later |
 | `ffmpeg-8.0.3-lgpl2.1-r1` | FFmpeg 8.0.3, the same build | LGPL-2.1-or-later |
@@ -45,6 +47,7 @@ The flags are in [`ffmpeg/configure-flags.txt`](ffmpeg/configure-flags.txt), and
 --disable-everything
 --enable-decoder=h264 --enable-parser=h264
 --enable-d3d11va --enable-dxva2 --enable-hwaccel=h264_d3d11va,h264_d3d11va2,h264_dxva2
+--enable-decoder=mjpeg --enable-parser=mjpeg
 --enable-ffnvcodec --enable-nvenc --enable-amf --enable-libvpl --enable-mediafoundation
 --enable-encoder=h264_nvenc,h264_amf,h264_qsv,h264_mf
 --enable-protocol=file --enable-demuxer=mov,matroska

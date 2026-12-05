@@ -39,6 +39,12 @@
 --enable-libdrm
 --enable-hwaccel=h264_vaapi
 
+# Decode: MJPEG, what most USB cameras send at 1080p. The app's capture converter decodes it to
+# NV12 (Celerbeam's desktop/src/capture/common/converter.cpp); on Windows only when Media
+# Foundation's own MJPEG decoder isn't there.
+--enable-decoder=mjpeg
+--enable-parser=mjpeg
+
 # Encode: the hardware encoders (NVIDIA, AMD, Intel through oneVPL) and VAAPI. NVENC and AMF are
 # loaded from the driver at run time; QSV runs over VAAPI.
 --enable-ffnvcodec
